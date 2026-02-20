@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinFlow — Transactions</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="logo">Fin<span>Flow</span></div>
+    <ul class="nav-links">
+      <li><a href="index.html"><span class="icon">◈</span> Dashboard</a></li>
+      <li class="active"><a href="transactions.html"><span class="icon">⟡</span> Transactions</a></li>
+      <li><a href="budget.html"><span class="icon">◎</span> Budget</a></li>
+      <li><a href="analytics.html"><span class="icon">◆</span> Analytics</a></li>
+      <li><a href="settings.html"><span class="icon">⊕</span> Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="avatar">U</div>
+        <span>My Account</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <header class="top-bar">
+      <div>
+        <h1 class="page-title">Transactions</h1>
+        <p class="page-sub">All your financial activity</p>
+      </div>
+      <button class="btn-primary" onclick="openModal()">+ Add Transaction</button>
+    </header>
+
+    <div class="filter-bar">
+      <select id="filter-type" onchange="renderTransactions()">
+        <option value="all">All Types</option>
+        <option value="expense">Expenses</option>
+        <option value="income">Income</option>
+      </select>
+      <select id="filter-cat" onchange="renderTransactions()">
+        <option value="all">All Categories</option>
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Bills">Bills</option>
+        <option value="Health">Health</option>
+        <option value="Entertainment">Entertainment</option>
+        <option value="Salary">Salary</option>
+        <option value="Other">Other</option>
+      </select>
+      <input type="text" id="search" placeholder="Search notes..." oninput="renderTransactions()"/>
+      <button class="btn-danger" onclick="clearAll()">Clear All</button>
+    </div>
+
+    <div class="panel">
+      <table class="txn-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Note</th>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="txn-body">
+          <tr><td colspan="6" class="empty-state">No transactions found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Add Transaction</h2>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <form id="transaction-form">
+        <div class="form-group">
+          <label>Type</label>
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn active" id="btn-expense" onclick="setType('expense')">Expense</button>
+            <button type="button" class="toggle-btn" id="btn-income" onclick="setType('income')">Income</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" id="amount" placeholder="0.00" required min="1"/>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="category">
+            <option value="Food">🍔 Food</option>
+            <option value="Transport">🚗 Transport</option>
+            <option value="Shopping">🛍️ Shopping</option>
+            <option value="Bills">💡 Bills</option>
+            <option value="Health">🏥 Health</option>
+            <option value="Entertainment">🎬 Entertainment</option>
+            <option value="Salary">💼 Salary</option>
+            <option value="Other">📦 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="date" required/>
+        </div>
+        <div class="form-group">
+          <label>Note</label>
+          <input type="text" id="note" placeholder="Optional note..."/>
+        </div>
+        <button type="submit" class="btn-primary full-width">Save Transaction</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    function openModal() { document.getElementById('modal-overlay').classList.add('active'); }
+    function closeModal() { document.getElementById('modal-overlay').classList.remove('active'); }
+    document.getElementById('date').valueAsDate = new Date();
+
+    let currentType = 'expense';
+    function setType(type) {
+      currentType = type;
+      document.getElementById('btn-expense').classList.toggle('active', type === 'expense');
+      document.getElementById('btn-income').classList.toggle('active', type === 'income');
+    }
+
+    document.getElementById('transaction-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const t = {
+        id: Date.now(),
+        type: currentType,
+        amount: parseFloat(document.getElementById('amount').value),
+        category: document.getElementById('category').value,
+        date: document.getElementById('date').value,
+        note: document.getElementById('note').value
+      };
+      const txns = getTransactions();
+      txns.unshift(t);
+      saveTransactions(txns);
+      this.reset();
+      document.getElementById('date').valueAsDate = new Date();
+      setType('expense');
+      closeModal();
+      renderTransactions();
+    });
+
+    function deleteTransaction(id) {
+      const txns = getTransactions().filter(t => t.id !== id);
+      saveTransactions(txns);
+      renderTransactions();
+    }
+
+    function clearAll() {
+      if (confirm('Delete ALL transactions? This cannot be undone.')) {
+        saveTransactions([]);
+        renderTransactions();
+      }
+    }
+
+    function renderTransactions() {
+      let txns = getTransactions();
+      const type = document.getElementById('filter-type').value;
+      const cat = document.getElementById('filter-cat').value;
+      const search = document.getElementById('search').value.toLowerCase();
+
+      if (type !== 'all') txns = txns.filter(t => t.type === type);
+      if (cat !== 'all') txns = txns.filter(t => t.category === cat);
+      if (search) txns = txns.filter(t => t.note.toLowerCase().includes(search));
+
+      const body = document.getElementById('txn-body');
+      if (txns.length === 0) {
+        body.innerHTML = '<tr><td colspan="6" class="empty-state">No transactions found.</td></tr>';
+        return;
+      }
+      body.innerHTML = txns.map(t => `
+        <tr>
+          <td><span class="cat-badge">${getCategoryEmoji(t.category)} ${t.category}</span></td>
+          <td>${t.note || '—'}</td>
+          <td class="mono">${t.date}</td>
+          <td><span class="type-badge ${t.type}">${t.type}</span></td>
+          <td class="mono amount-col ${t.type}">${t.type === 'income' ? '+' : '-'}₹${t.amount.toLocaleString('en-IN')}</td>
+          <td><button class="btn-delete" onclick="deleteTransaction(${t.id})">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    renderTransactions();
+  </script>
+</body>
+</html>

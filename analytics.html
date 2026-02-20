@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinFlow — Analytics</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="logo">Fin<span>Flow</span></div>
+    <ul class="nav-links">
+      <li><a href="index.html"><span class="icon">◈</span> Dashboard</a></li>
+      <li><a href="transactions.html"><span class="icon">⟡</span> Transactions</a></li>
+      <li><a href="budget.html"><span class="icon">◎</span> Budget</a></li>
+      <li class="active"><a href="analytics.html"><span class="icon">◆</span> Analytics</a></li>
+      <li><a href="settings.html"><span class="icon">⊕</span> Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="avatar">U</div>
+        <span>My Account</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <header class="top-bar">
+      <div>
+        <h1 class="page-title">Analytics</h1>
+        <p class="page-sub">Deep dive into your spending patterns</p>
+      </div>
+    </header>
+
+    <div class="stats-row" id="stats-row"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">Monthly Income vs Expense</div>
+        <canvas id="barChart" height="280"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-header">Category Breakdown</div>
+        <canvas id="pieChart" height="280"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">Top Spending Categories</div>
+      <div id="top-cats"></div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    function renderAnalytics() {
+      const txns = getTransactions();
+      const expenses = txns.filter(t => t.type === 'expense');
+      const incomes = txns.filter(t => t.type === 'income');
+
+      const totalExp = expenses.reduce((s,t) => s+t.amount, 0);
+      const totalInc = incomes.reduce((s,t) => s+t.amount, 0);
+      const avgExp = expenses.length > 0 ? Math.round(totalExp / expenses.length) : 0;
+
+      document.getElementById('stats-row').innerHTML = `
+        <div class="stat-chip"><div class="stat-val mono">₹${totalInc.toLocaleString('en-IN')}</div><div class="stat-lbl">Total Income</div></div>
+        <div class="stat-chip"><div class="stat-val mono">₹${totalExp.toLocaleString('en-IN')}</div><div class="stat-lbl">Total Spent</div></div>
+        <div class="stat-chip"><div class="stat-val mono">₹${avgExp.toLocaleString('en-IN')}</div><div class="stat-lbl">Avg per Txn</div></div>
+        <div class="stat-chip"><div class="stat-val mono">${txns.length}</div><div class="stat-lbl">Transactions</div></div>
+      `;
+
+      const months = {};
+      txns.forEach(t => {
+        const month = t.date.substring(0,7);
+        if (!months[month]) months[month] = { income: 0, expense: 0 };
+        months[month][t.type] += t.amount;
+      });
+      const sortedMonths = Object.keys(months).sort();
+
+      new Chart(document.getElementById('barChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: sortedMonths,
+          datasets: [
+            { label: 'Income', data: sortedMonths.map(m => months[m].income), backgroundColor: '#6bcb77', borderRadius: 6 },
+            { label: 'Expense', data: sortedMonths.map(m => months[m].expense), backgroundColor: '#ff6b6b', borderRadius: 6 }
+          ]
+        },
+        options: {
+          plugins: { legend: { labels: { color: '#ccc', font: { family: 'DM Mono' } } } },
+          scales: {
+            x: { ticks: { color: '#888', font: { family: 'DM Mono' } }, grid: { color: '#2a2a2a' } },
+            y: { ticks: { color: '#888', font: { family: 'DM Mono' } }, grid: { color: '#2a2a2a' } }
+          }
+        }
+      });
+
+      const cats = {};
+      expenses.forEach(t => { cats[t.category] = (cats[t.category]||0) + t.amount; });
+      const catLabels = Object.keys(cats);
+      const catData = Object.values(cats);
+      const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff','#ff9a3c','#00c9a7','#a8dadc'];
+
+      if (catLabels.length > 0) {
+        new Chart(document.getElementById('pieChart').getContext('2d'), {
+          type: 'doughnut',
+          data: { labels: catLabels, datasets: [{ data: catData, backgroundColor: colors, borderWidth: 0 }] },
+          options: {
+            cutout: '60%',
+            plugins: { legend: { position: 'bottom', labels: { color: '#ccc', font: { family: 'DM Mono', size: 11 }, padding: 12 } } }
+          }
+        });
+      }
+
+      const sorted = Object.entries(cats).sort((a,b) => b[1]-a[1]);
+      const maxAmt = sorted[0]?.[1] || 1;
+      document.getElementById('top-cats').innerHTML = sorted.length === 0
+        ? '<p class="empty-state">No expense data.</p>'
+        : sorted.map(([cat, amt], i) => `
+          <div class="top-cat-row">
+            <div class="top-cat-rank">#${i+1}</div>
+            <div class="top-cat-name">${getCategoryEmoji(cat)} ${cat}</div>
+            <div class="top-cat-bar-wrap">
+              <div class="top-cat-bar" style="width:${Math.round((amt/maxAmt)*100)}%"></div>
+            </div>
+            <div class="top-cat-amt mono">₹${amt.toLocaleString('en-IN')}</div>
+          </div>
+        `).join('');
+    }
+
+    renderAnalytics();
+  </script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinFlow — Budget</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="logo">Fin<span>Flow</span></div>
+    <ul class="nav-links">
+      <li><a href="index.html"><span class="icon">◈</span> Dashboard</a></li>
+      <li><a href="transactions.html"><span class="icon">⟡</span> Transactions</a></li>
+      <li class="active"><a href="budget.html"><span class="icon">◎</span> Budget</a></li>
+      <li><a href="analytics.html"><span class="icon">◆</span> Analytics</a></li>
+      <li><a href="settings.html"><span class="icon">⊕</span> Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="avatar">U</div>
+        <span>My Account</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <header class="top-bar">
+      <div>
+        <h1 class="page-title">Budget Planner</h1>
+        <p class="page-sub">Set limits and track your spending</p>
+      </div>
+    </header>
+
+    <div class="panel budget-form-panel">
+      <div class="panel-header">Set Monthly Budget</div>
+      <div class="budget-form-row">
+        <select id="budget-cat">
+          <option value="Food">🍔 Food</option>
+          <option value="Transport">🚗 Transport</option>
+          <option value="Shopping">🛍️ Shopping</option>
+          <option value="Bills">💡 Bills</option>
+          <option value="Health">🏥 Health</option>
+          <option value="Entertainment">🎬 Entertainment</option>
+          <option value="Other">📦 Other</option>
+        </select>
+        <input type="number" id="budget-amount" placeholder="Budget amount (₹)" min="1"/>
+        <button class="btn-primary" onclick="setBudget()">Set Budget</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">Budget vs Spending</div>
+      <div id="budget-list" class="budget-list">
+        <p class="empty-state">No budgets set yet.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    function getBudgets() {
+      return JSON.parse(localStorage.getItem('finflow_budgets') || '{}');
+    }
+    function saveBudgets(b) {
+      localStorage.setItem('finflow_budgets', JSON.stringify(b));
+    }
+
+    function setBudget() {
+      const cat = document.getElementById('budget-cat').value;
+      const amt = parseFloat(document.getElementById('budget-amount').value);
+      if (!amt || amt <= 0) return alert('Enter a valid amount');
+      const budgets = getBudgets();
+      budgets[cat] = amt;
+      saveBudgets(budgets);
+      document.getElementById('budget-amount').value = '';
+      renderBudgets();
+    }
+
+    function deleteBudget(cat) {
+      const budgets = getBudgets();
+      delete budgets[cat];
+      saveBudgets(budgets);
+      renderBudgets();
+    }
+
+    function renderBudgets() {
+      const budgets = getBudgets();
+      const txns = getTransactions();
+      const cats = Object.keys(budgets);
+      const container = document.getElementById('budget-list');
+
+      if (cats.length === 0) {
+        container.innerHTML = '<p class="empty-state">No budgets set yet.</p>';
+        return;
+      }
+
+      const spending = {};
+      txns.filter(t => t.type === 'expense').forEach(t => {
+        spending[t.category] = (spending[t.category] || 0) + t.amount;
+      });
+
+      container.innerHTML = cats.map(cat => {
+        const budget = budgets[cat];
+        const spent = spending[cat] || 0;
+        const pct = Math.min(Math.round((spent / budget) * 100), 100);
+        const over = spent > budget;
+        const remaining = budget - spent;
+        return `
+          <div class="budget-item">
+            <div class="budget-item-header">
+              <div class="budget-cat-name">${getCategoryEmoji(cat)} ${cat}</div>
+              <button class="btn-delete" onclick="deleteBudget('${cat}')">✕</button>
+            </div>
+            <div class="budget-meta">
+              <span class="mono">₹${spent.toLocaleString('en-IN')} / ₹${budget.toLocaleString('en-IN')}</span>
+              <span class="${over ? 'text-danger' : 'text-success'}">${over ? '⚠ Over by ₹' + Math.abs(remaining).toLocaleString('en-IN') : '₹' + remaining.toLocaleString('en-IN') + ' left'}</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill ${over ? 'danger' : pct > 75 ? 'warning' : 'safe'}" style="width:${pct}%"></div>
+            </div>
+            <div class="progress-pct">${pct}% used</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderBudgets();
+  </script>
+</body>
+</html>

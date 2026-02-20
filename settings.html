@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinFlow — Settings</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="logo">Fin<span>Flow</span></div>
+    <ul class="nav-links">
+      <li><a href="index.html"><span class="icon">◈</span> Dashboard</a></li>
+      <li><a href="transactions.html"><span class="icon">⟡</span> Transactions</a></li>
+      <li><a href="budget.html"><span class="icon">◎</span> Budget</a></li>
+      <li><a href="analytics.html"><span class="icon">◆</span> Analytics</a></li>
+      <li class="active"><a href="settings.html"><span class="icon">⊕</span> Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="avatar">U</div>
+        <span>My Account</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <header class="top-bar">
+      <div>
+        <h1 class="page-title">Settings</h1>
+        <p class="page-sub">Manage your profile and data</p>
+      </div>
+    </header>
+
+    <div class="settings-grid">
+
+      <!-- Profile -->
+      <div class="panel">
+        <div class="panel-header">Profile</div>
+        <div class="form-group">
+          <label>Your Name</label>
+          <input type="text" id="user-name" placeholder="Enter your name"/>
+        </div>
+        <div class="form-group">
+          <label>Monthly Income Goal (₹)</label>
+          <input type="number" id="income-goal" placeholder="e.g. 50000"/>
+        </div>
+        <div class="form-group">
+          <label>Monthly Savings Goal (%)</label>
+          <input type="number" id="savings-goal" placeholder="e.g. 20" min="0" max="100"/>
+        </div>
+        <button class="btn-primary" onclick="saveProfile()">Save Profile</button>
+        <div id="profile-msg" class="success-msg" style="display:none">✓ Profile saved!</div>
+      </div>
+
+      <!-- Data Management -->
+      <div class="panel">
+        <div class="panel-header">Data Management</div>
+        <div class="setting-item">
+          <div>
+            <div class="setting-title">Export as JSON</div>
+            <div class="setting-desc">Download all your transactions as JSON</div>
+          </div>
+          <button class="btn-secondary" onclick="exportData()">Export</button>
+        </div>
+        <div class="setting-item">
+          <div>
+            <div class="setting-title">Export as PDF</div>
+            <div class="setting-desc">Download a formatted report of all transactions</div>
+          </div>
+          <button class="btn-secondary" onclick="exportPDF()">Export PDF</button>
+        </div>
+        <div class="setting-item">
+          <div>
+            <div class="setting-title">Import Data</div>
+            <div class="setting-desc">Load transactions from a JSON file</div>
+          </div>
+          <label class="btn-secondary" style="cursor:pointer">
+            Import
+            <input type="file" accept=".json" id="import-file" style="display:none" onchange="importData(event)"/>
+          </label>
+        </div>
+        <div class="setting-item danger-zone">
+          <div>
+            <div class="setting-title text-danger">Delete All Data</div>
+            <div class="setting-desc">Permanently remove all transactions and budgets</div>
+          </div>
+          <button class="btn-danger" onclick="deleteAllData()">Delete</button>
+        </div>
+      </div>
+
+      <!-- Account Summary -->
+      <div class="panel">
+        <div class="panel-header">Account Summary</div>
+        <div id="summary-stats"></div>
+      </div>
+
+      <!-- About -->
+      <div class="panel">
+        <div class="panel-header">About FinFlow</div>
+        <p style="color:#888; line-height:1.7; font-size:0.9rem">
+          FinFlow is a smart personal finance management platform built for the AWS Cloud Innovation Hackathon (Prompt Builder 2026). Track expenses, set budgets, and get AI-powered recommendations.<br/><br/>
+          <span class="mono" style="color:#555; font-size:0.8rem">v1.0.0 · Cloud-Ready Architecture</span>
+        </p>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>
